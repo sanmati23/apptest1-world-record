@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/survey_point.dart';
+import '../widgets/survey_map_card.dart';
 
 class SurveyData {
   const SurveyData({
@@ -348,6 +349,13 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                   ),
                 ],
                 const SizedBox(height: 28),
+                Text(
+                  'Site Map',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                SurveyMapCard(points: _points),
+                const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
