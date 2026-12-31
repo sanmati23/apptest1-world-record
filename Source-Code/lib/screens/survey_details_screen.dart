@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/survey_point.dart';
+
 class SurveyData {
   const SurveyData({
     required this.name,
@@ -54,6 +56,22 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
   late final TextEditingController _notesController;
   late String _status;
   bool _isEditing = false;
+  final List<SurveyPoint> _points = [
+    const SurveyPoint(
+      id: 'pt-1',
+      label: 'BM-01 (Benchmark)',
+      latitude: 11.016845,
+      longitude: 76.955832,
+      elevation: 412.5,
+    ),
+    const SurveyPoint(
+      id: 'pt-2',
+      label: 'Corner North-East',
+      latitude: 11.017120,
+      longitude: 76.956210,
+      elevation: 414.1,
+    ),
+  ];
 
   static const _statuses = ['Completed', 'In Review', 'Draft'];
 
@@ -92,6 +110,101 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
 
     setState(() => _isEditing = false);
     Navigator.of(context).pop(updated);
+  }
+
+  Future<void> _showPointDialog({SurveyPoint? existing, int? index}) async {
+    final formKey = GlobalKey<FormState>();
+    final labelCtrl = TextEditingController(text: existing?.label ?? '');
+    final latCtrl = TextEditingController(text: existing != null ? existing.latitude.toString() : '');
+    final lngCtrl = TextEditingController(text: existing != null ? existing.longitude.toString() : '');
+    final elevCtrl = TextEditingController(
+      text: existing?.elevation != null ? existing!.elevation.toString() : '',
+    );
+
+    final result = await showDialog<SurveyPoint>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(existing == null ? 'Add Survey Point' : 'Edit Survey Point'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: labelCtrl,
+                  decoration: const InputDecoration(labelText: 'Point Label', hintText: 'e.g., BM-02'),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: latCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                  decoration: const InputDecoration(labelText: 'Latitude', hintText: '-90 to 90'),
+                  validator: (v) {
+                    final val = double.tryParse(v?.trim() ?? '');
+                    if (val == null || val < -90 || val > 90) return 'Enter -90 to 90';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: lngCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                  decoration: const InputDecoration(labelText: 'Longitude', hintText: '-180 to 180'),
+                  validator: (v) {
+                    final val = double.tryParse(v?.trim() ?? '');
+                    if (val == null || val < -180 || val > 180) return 'Enter -180 to 180';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: elevCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                  decoration: const InputDecoration(labelText: 'Elevation (m, optional)'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              final point = SurveyPoint(
+                id: existing?.id ?? 'pt-${DateTime.now().millisecondsSinceEpoch}',
+                label: labelCtrl.text.trim(),
+                latitude: double.parse(latCtrl.text.trim()),
+                longitude: double.parse(lngCtrl.text.trim()),
+                elevation: double.tryParse(elevCtrl.text.trim()),
+              );
+              Navigator.pop(context, point);
+            },
+            child: Text(existing == null ? 'Add' : 'Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        if (index != null) {
+          _points[index] = result;
+        } else {
+          _points.add(result);
+        }
+      });
+    }
+  }
+
+  void _deletePoint(int index) {
+    final removed = _points[index];
+    setState(() => _points.removeAt(index));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Deleted point "${removed.label}"')),
+    );
   }
 
   @override
@@ -234,6 +347,68 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                     style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
                   ),
                 ],
+                const SizedBox(height: 28),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Survey Points (${_points.length})',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => _showPointDialog(),
+                      icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+                      label: const Text('Add Point'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (_points.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Center(
+                        child: Text(
+                          'No survey points recorded yet.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ..._points.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final pt = entry.value;
+                    final elevText = pt.elevation != null ? ' • ${pt.elevation!.toStringAsFixed(1)}m' : '';
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: colors.secondaryContainer,
+                          child: Icon(Icons.place_outlined, color: colors.onSecondaryContainer),
+                        ),
+                        title: Text(pt.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text(
+                          '${pt.latitude.toStringAsFixed(6)}, ${pt.longitude.toStringAsFixed(6)}$elevText',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Edit point',
+                              icon: const Icon(Icons.edit_outlined, size: 20),
+                              onPressed: () => _showPointDialog(existing: pt, index: idx),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete point',
+                              icon: Icon(Icons.delete_outline, size: 20, color: colors.error),
+                              onPressed: () => _deletePoint(idx),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
               ],
             ),
           ),
