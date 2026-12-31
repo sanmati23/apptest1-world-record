@@ -7,6 +7,7 @@ import '../models/measurement_record.dart';
 import '../models/survey_point.dart';
 import '../utils/csv_export.dart';
 import '../utils/geo_area.dart';
+import '../utils/geojson_export.dart';
 import '../utils/pdf_report.dart';
 import '../widgets/survey_map_card.dart';
 
@@ -421,6 +422,26 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
     );
   }
 
+  Future<void> _exportGeoJson() async {
+    final geoJson = buildSurveyGeoJson(
+      survey: widget.survey.copyWith(
+        name: _nameController.text.trim(),
+        location: _locationController.text.trim(),
+        date: _dateController.text.trim(),
+        area: _areaController.text.trim(),
+        status: _status,
+        notes: _notesController.text.trim(),
+      ),
+      points: _points,
+      boundaryPoints: _boundaryPoints,
+    );
+    await Clipboard.setData(ClipboardData(text: geoJson));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Survey GeoJSON exported to clipboard.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -429,6 +450,11 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Survey' : 'Survey Details'),
         actions: [
+          IconButton(
+            tooltip: 'Export GeoJSON',
+            icon: const Icon(Icons.public_outlined),
+            onPressed: _exportGeoJson,
+          ),
           IconButton(
             tooltip: 'Generate PDF Report',
             icon: const Icon(Icons.picture_as_pdf_outlined),
