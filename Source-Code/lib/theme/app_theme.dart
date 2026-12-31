@@ -5,6 +5,7 @@ abstract final class AppTheme {
 
   static ThemeData get light => ThemeData(
         useMaterial3: true,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
         colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.light),
         scaffoldBackgroundColor: const Color(0xFFF5F9F8),
         cardTheme: const CardThemeData(
@@ -15,6 +16,7 @@ abstract final class AppTheme {
 
   static ThemeData get dark => ThemeData(
         useMaterial3: true,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
         colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
         scaffoldBackgroundColor: const Color(0xFF101718),
         cardTheme: const CardThemeData(

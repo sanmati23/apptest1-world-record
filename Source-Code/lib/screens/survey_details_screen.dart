@@ -534,34 +534,41 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Location is required' : null,
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _dateController,
-                        enabled: _isEditing,
-                        decoration: const InputDecoration(
-                          labelText: 'Date',
-                          prefixIcon: Icon(Icons.calendar_today_outlined),
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Date is required' : null,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final dateField = TextFormField(
+                      controller: _dateController,
+                      enabled: _isEditing,
+                      decoration: const InputDecoration(
+                        labelText: 'Date',
+                        prefixIcon: Icon(Icons.calendar_today_outlined),
+                        border: OutlineInputBorder(),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _areaController,
-                        enabled: _isEditing,
-                        decoration: const InputDecoration(
-                          labelText: 'Area',
-                          prefixIcon: Icon(Icons.square_foot_outlined),
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Area is required' : null,
+                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Date is required' : null,
+                    );
+                    final areaField = TextFormField(
+                      controller: _areaController,
+                      enabled: _isEditing,
+                      decoration: const InputDecoration(
+                        labelText: 'Area',
+                        prefixIcon: Icon(Icons.square_foot_outlined),
+                        border: OutlineInputBorder(),
                       ),
-                    ),
-                  ],
+                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Area is required' : null,
+                    );
+                    if (constraints.maxWidth < 400) {
+                      return Column(
+                        children: [dateField, const SizedBox(height: 16), areaField],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: dateField),
+                        const SizedBox(width: 12),
+                        Expanded(child: areaField),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(

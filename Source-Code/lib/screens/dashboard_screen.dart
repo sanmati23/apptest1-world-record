@@ -88,26 +88,36 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 20),
 
           // Total Surveys & Summary Stats
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stats = [
+                _StatCard(
                   icon: Icons.assignment_turned_in_outlined,
                   label: 'Total Surveys',
                   value: '24',
                   accent: colors.primary,
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _StatCard(
+                _StatCard(
                   icon: Icons.terrain_outlined,
                   label: 'Active Sites',
                   value: '5',
                   accent: colors.tertiary,
                 ),
-              ),
-            ],
+              ];
+              if (constraints.maxWidth < 340) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [stats[0], const SizedBox(height: 12), stats[1]],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: stats[0]),
+                  const SizedBox(width: 12),
+                  Expanded(child: stats[1]),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
 
