@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/measurement_record.dart';
 import '../models/survey_point.dart';
+import '../utils/csv_export.dart';
 import '../utils/geo_area.dart';
 import '../widgets/survey_map_card.dart';
 
@@ -377,6 +379,26 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
     return _boundaryPointIds.map((id) => byId[id]).whereType<SurveyPoint>().toList();
   }
 
+  Future<void> _exportCsv() async {
+    final csv = buildSurveyCsv(
+      survey: widget.survey.copyWith(
+        name: _nameController.text.trim(),
+        location: _locationController.text.trim(),
+        date: _dateController.text.trim(),
+        area: _areaController.text.trim(),
+        status: _status,
+        notes: _notesController.text.trim(),
+      ),
+      points: _points,
+      measurements: _measurements,
+    );
+    await Clipboard.setData(ClipboardData(text: csv));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Survey CSV exported to clipboard.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -385,6 +407,11 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Survey' : 'Survey Details'),
         actions: [
+          IconButton(
+            tooltip: 'Export CSV',
+            icon: const Icon(Icons.download_outlined),
+            onPressed: _exportCsv,
+          ),
           IconButton(
             tooltip: _isEditing ? 'Cancel editing' : 'Edit survey',
             icon: Icon(_isEditing ? Icons.close : Icons.edit_outlined),
