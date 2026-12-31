@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/measurement_record.dart';
 import '../models/survey_point.dart';
 import '../utils/geo_area.dart';
 import '../widgets/survey_map_card.dart';
@@ -59,6 +60,21 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
   late String _status;
   bool _isEditing = false;
   final List<String> _boundaryPointIds = [];
+  final List<MeasurementRecord> _measurements = [
+    const MeasurementRecord(
+      id: 'm-1',
+      title: 'Frontage Width',
+      value: '42.5',
+      unit: 'm',
+      notes: 'Measured along main road',
+    ),
+    const MeasurementRecord(
+      id: 'm-2',
+      title: 'North-East Bearing',
+      value: '38.2',
+      unit: 'deg',
+    ),
+  ];
   final List<SurveyPoint> _points = [
     const SurveyPoint(
       id: 'pt-1',
@@ -221,6 +237,100 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
         _boundaryPointIds.add(id);
       }
     });
+  }
+
+  Future<void> _showMeasurementDialog({MeasurementRecord? existing, int? index}) async {
+    final formKey = GlobalKey<FormState>();
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final valueCtrl = TextEditingController(text: existing?.value ?? '');
+    final unitCtrl = TextEditingController(text: existing?.unit ?? 'm');
+    final notesCtrl = TextEditingController(text: existing?.notes ?? '');
+
+    final result = await showDialog<MeasurementRecord>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(existing == null ? 'Add Measurement' : 'Edit Measurement'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(labelText: 'Title', hintText: 'e.g., Setback Distance'),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        controller: valueCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(labelText: 'Value', hintText: 'e.g., 15.4'),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: unitCtrl,
+                        decoration: const InputDecoration(labelText: 'Unit', hintText: 'm, ft, deg'),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: notesCtrl,
+                  decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(
+                context,
+                MeasurementRecord(
+                  id: existing?.id ?? 'm-${DateTime.now().millisecondsSinceEpoch}',
+                  title: titleCtrl.text.trim(),
+                  value: valueCtrl.text.trim(),
+                  unit: unitCtrl.text.trim(),
+                  notes: notesCtrl.text.trim(),
+                ),
+              );
+            },
+            child: Text(existing == null ? 'Add' : 'Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        if (index != null) {
+          _measurements[index] = result;
+        } else {
+          _measurements.add(result);
+        }
+      });
+    }
+  }
+
+  void _deleteMeasurement(int index) {
+    final removed = _measurements[index];
+    setState(() => _measurements.removeAt(index));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Deleted measurement "${removed.title}"')),
+    );
   }
 
   List<SurveyPoint> get _boundaryPoints {
@@ -483,6 +593,68 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                               tooltip: 'Delete point',
                               icon: Icon(Icons.delete_outline, size: 20, color: colors.error),
                               onPressed: () => _deletePoint(idx),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                const SizedBox(height: 28),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Measurement Records (${_measurements.length})',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => _showMeasurementDialog(),
+                      icon: const Icon(Icons.add_chart, size: 18),
+                      label: const Text('Add Record'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (_measurements.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Center(
+                        child: Text(
+                          'No measurement records yet.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  ..._measurements.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final rec = entry.value;
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: colors.tertiaryContainer,
+                          child: Icon(Icons.straighten, color: colors.onTertiaryContainer),
+                        ),
+                        title: Text(
+                          '${rec.title}: ${rec.value} ${rec.unit}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: rec.notes.isNotEmpty ? Text(rec.notes) : null,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Edit measurement',
+                              icon: const Icon(Icons.edit_outlined, size: 20),
+                              onPressed: () => _showMeasurementDialog(existing: rec, index: idx),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete measurement',
+                              icon: Icon(Icons.delete_outline, size: 20, color: colors.error),
+                              onPressed: () => _deleteMeasurement(idx),
                             ),
                           ],
                         ),
