@@ -57,6 +57,7 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
   late final TextEditingController _notesController;
   late String _status;
   bool _isEditing = false;
+  final List<String> _boundaryPointIds = [];
   final List<SurveyPoint> _points = [
     const SurveyPoint(
       id: 'pt-1',
@@ -202,10 +203,28 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
 
   void _deletePoint(int index) {
     final removed = _points[index];
-    setState(() => _points.removeAt(index));
+    setState(() {
+      _points.removeAt(index);
+      _boundaryPointIds.remove(removed.id);
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Deleted point "${removed.label}"')),
     );
+  }
+
+  void _toggleBoundaryPoint(String id) {
+    setState(() {
+      if (_boundaryPointIds.contains(id)) {
+        _boundaryPointIds.remove(id);
+      } else {
+        _boundaryPointIds.add(id);
+      }
+    });
+  }
+
+  List<SurveyPoint> get _boundaryPoints {
+    final byId = {for (final p in _points) p.id: p};
+    return _boundaryPointIds.map((id) => byId[id]).whereType<SurveyPoint>().toList();
   }
 
   @override
@@ -349,12 +368,23 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                   ),
                 ],
                 const SizedBox(height: 28),
-                Text(
-                  'Site Map',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Site Map',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    if (_boundaryPointIds.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () => setState(() => _boundaryPointIds.clear()),
+                        icon: const Icon(Icons.layers_clear_outlined, size: 18),
+                        label: Text('Clear Boundary (${_boundaryPointIds.length})'),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 10),
-                SurveyMapCard(points: _points),
+                SurveyMapCard(points: _points, boundaryPoints: _boundaryPoints),
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -391,9 +421,9 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: colors.secondaryContainer,
-                          child: Icon(Icons.place_outlined, color: colors.onSecondaryContainer),
+                        leading: Checkbox(
+                          value: _boundaryPointIds.contains(pt.id),
+                          onChanged: (_) => _toggleBoundaryPoint(pt.id),
                         ),
                         title: Text(pt.label, style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(

@@ -5,9 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../models/survey_point.dart';
 
 class SurveyMapCard extends StatelessWidget {
-  const SurveyMapCard({super.key, required this.points});
+  const SurveyMapCard({
+    super.key,
+    required this.points,
+    this.boundaryPoints = const [],
+  });
 
   final List<SurveyPoint> points;
+  final List<SurveyPoint> boundaryPoints;
 
   LatLng get _center {
     if (points.isEmpty) {
@@ -48,6 +53,27 @@ class SurveyMapCard extends StatelessWidget {
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.surveyorsight.app',
             ),
+            if (boundaryPoints.length >= 3)
+              PolygonLayer(
+                polygons: [
+                  Polygon(
+                    points: boundaryPoints.map((p) => LatLng(p.latitude, p.longitude)).toList(),
+                    color: colors.primary.withValues(alpha: 0.22),
+                    borderColor: colors.primary,
+                    borderStrokeWidth: 3,
+                  ),
+                ],
+              )
+            else if (boundaryPoints.length == 2)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: boundaryPoints.map((p) => LatLng(p.latitude, p.longitude)).toList(),
+                    color: colors.primary,
+                    strokeWidth: 3,
+                  ),
+                ],
+              ),
             MarkerLayer(
               markers: points
                   .map(
