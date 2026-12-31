@@ -18,6 +18,18 @@ class SurveyMapCard extends StatelessWidget {
     return LatLng(avgLat, avgLng);
   }
 
+  void _showPointInfo(BuildContext context, SurveyPoint pt) {
+    final elevText = pt.elevation != null ? '\nElevation: ${pt.elevation!.toStringAsFixed(1)} m' : '';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${pt.label}\n${pt.latitude.toStringAsFixed(6)}, ${pt.longitude.toStringAsFixed(6)}$elevText',
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -41,11 +53,31 @@ class SurveyMapCard extends StatelessWidget {
                   .map(
                     (pt) => Marker(
                       point: LatLng(pt.latitude, pt.longitude),
-                      width: 40,
-                      height: 40,
-                      child: Tooltip(
-                        message: pt.label,
-                        child: Icon(Icons.location_pin, color: colors.primary, size: 36),
+                      width: 110,
+                      height: 58,
+                      alignment: Alignment.topCenter,
+                      child: GestureDetector(
+                        onTap: () => _showPointInfo(context, pt),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(8),
+                                boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black26)],
+                              ),
+                              child: Text(
+                                pt.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            Icon(Icons.location_pin, color: colors.primary, size: 32),
+                          ],
+                        ),
                       ),
                     ),
                   )
