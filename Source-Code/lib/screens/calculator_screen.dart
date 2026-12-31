@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/location_service.dart';
 import '../widgets/gps_status_banner.dart';
 
 class CalculatorScreen extends StatefulWidget {
@@ -16,6 +17,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   final _dateController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
+  bool _capturingGps = false;
 
   @override
   void initState() {
@@ -49,6 +51,29 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _selectedDate = picked;
         _dateController.text = _formatDate(picked);
       });
+    }
+  }
+
+  Future<void> _captureGps() async {
+    setState(() => _capturingGps = true);
+    try {
+      final position = await LocationService.getCurrentPosition();
+      if (!mounted) return;
+      if (position == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enable GPS and grant location permission to capture coordinates.')),
+        );
+        return;
+      }
+      final coords = '${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}';
+      setState(() => _locationController.text = coords);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Captured GPS: $coords')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _capturingGps = false);
+      }
     }
   }
 
@@ -136,11 +161,21 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 TextFormField(
                   controller: _locationController,
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Location',
-                    hintText: 'e.g., Sector 4 • Parcel 18A',
-                    prefixIcon: Icon(Icons.location_on_outlined),
-                    border: OutlineInputBorder(),
+                    hintText: 'e.g., Sector 4 • Parcel 18A or GPS coordinates',
+                    prefixIcon: const Icon(Icons.location_on_outlined),
+                    suffixIcon: _capturingGps
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                          )
+                        : IconButton(
+                            tooltip: 'Capture current GPS coordinates',
+                            icon: const Icon(Icons.my_location),
+                            onPressed: _captureGps,
+                          ),
+                    border: const OutlineInputBorder(),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {

@@ -34,4 +34,16 @@ class LocationService {
   static Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
 
   static Future<bool> openAppSettings() => Geolocator.openAppSettings();
+
+  /// Captures the current high-accuracy GPS position if permissions and
+  /// location services are ready; otherwise returns null.
+  static Future<Position?> getCurrentPosition() async {
+    final status = await checkAndRequestStatus();
+    if (status != GpsStatus.ready) {
+      return null;
+    }
+    return Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+    );
+  }
 }
