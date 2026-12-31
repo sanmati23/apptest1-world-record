@@ -20,7 +20,11 @@ class _SurveyorSightAppState extends State<SurveyorSightApp> {
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
+      DashboardScreen(
+        onNewSurvey: () => setState(() => _selectedIndex = 1),
+        onViewLogs: () => setState(() => _selectedIndex = 2),
+        onViewGuide: () => setState(() => _selectedIndex = 3),
+      ),
       const CalculatorScreen(),
       const HistoryScreen(),
       const GuideScreen(),
