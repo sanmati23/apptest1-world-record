@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'survey_details_screen.dart';
+
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -14,36 +16,38 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   static const _statuses = ['All', 'Completed', 'In Review', 'Draft'];
 
-  static const _savedSurveys = [
-    _SavedSurvey(
+  final List<SurveyData> _savedSurveys = [
+    const SurveyData(
       name: 'North Ridge Boundary',
       location: 'Sector 4 • Parcel 18A',
       date: '2026-12-31',
       status: 'Completed',
       area: '2.4 ha',
+      notes: 'Clear sightlines along northern boundary markers.',
     ),
-    _SavedSurvey(
+    const SurveyData(
       name: 'Riverbank Elevation',
       location: 'East Basin • Zone B',
       date: '2026-12-30',
       status: 'In Review',
       area: '1.8 ha',
+      notes: 'Pending flood-line verification.',
     ),
-    _SavedSurvey(
+    const SurveyData(
       name: 'Hillcrest Roadway',
       location: 'Highway 12 • KM 4.2',
       date: '2026-12-28',
       status: 'Completed',
       area: '5.1 ha',
     ),
-    _SavedSurvey(
+    const SurveyData(
       name: 'South Valley Contour',
       location: 'Sector 7 • Lot 9',
       date: '2026-12-26',
       status: 'Draft',
       area: '3.0 ha',
     ),
-    _SavedSurvey(
+    const SurveyData(
       name: 'Oakwood Utility Corridor',
       location: 'West Grid • Block C',
       date: '2026-12-22',
@@ -58,7 +62,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.dispose();
   }
 
-  List<_SavedSurvey> get _filteredSurveys {
+  List<SurveyData> get _filteredSurveys {
     final query = _searchQuery.trim().toLowerCase();
     return _savedSurveys.where((survey) {
       final matchesStatus = _selectedStatus == 'All' || survey.status == _selectedStatus;
@@ -150,6 +154,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               backgroundColor: colors.primaryContainer,
                               child: Icon(Icons.map_outlined, color: colors.onPrimaryContainer),
                             ),
+                            onTap: () async {
+                              final updated = await Navigator.of(context).push<SurveyData>(
+                                MaterialPageRoute(builder: (_) => SurveyDetailsScreen(survey: survey)),
+                              );
+                              if (updated != null && mounted) {
+                                final originalIndex = _savedSurveys.indexOf(survey);
+                                if (originalIndex != -1) {
+                                  setState(() => _savedSurveys[originalIndex] = updated);
+                                }
+                              }
+                            },
                             title: Text(survey.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                             subtitle: Text('${survey.location} • ${survey.date}'),
                             trailing: Column(
@@ -177,20 +192,4 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
     );
   }
-}
-
-class _SavedSurvey {
-  const _SavedSurvey({
-    required this.name,
-    required this.location,
-    required this.date,
-    required this.status,
-    required this.area,
-  });
-
-  final String name;
-  final String location;
-  final String date;
-  final String status;
-  final String area;
 }
