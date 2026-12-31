@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/measurement_record.dart';
 import '../models/survey_point.dart';
 import '../utils/csv_export.dart';
 import '../utils/geo_area.dart';
+import '../utils/pdf_report.dart';
 import '../widgets/survey_map_card.dart';
 
 class SurveyData {
@@ -399,6 +401,26 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
     );
   }
 
+  Future<void> _exportPdf() async {
+    final currentSurvey = widget.survey.copyWith(
+      name: _nameController.text.trim(),
+      location: _locationController.text.trim(),
+      date: _dateController.text.trim(),
+      area: _areaController.text.trim(),
+      status: _status,
+      notes: _notesController.text.trim(),
+    );
+    await Printing.layoutPdf(
+      name: '${currentSurvey.name}_report.pdf',
+      onLayout: (_) => buildSurveyPdfBytes(
+        survey: currentSurvey,
+        points: _points,
+        boundaryPoints: _boundaryPoints,
+        measurements: _measurements,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -407,6 +429,11 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Survey' : 'Survey Details'),
         actions: [
+          IconButton(
+            tooltip: 'Generate PDF Report',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            onPressed: _exportPdf,
+          ),
           IconButton(
             tooltip: 'Export CSV',
             icon: const Icon(Icons.download_outlined),
