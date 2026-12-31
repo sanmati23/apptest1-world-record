@@ -14,6 +14,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _locationController = TextEditingController();
+  final _latitudeController = TextEditingController();
+  final _longitudeController = TextEditingController();
   final _dateController = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
@@ -29,6 +31,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   void dispose() {
     _nameController.dispose();
     _locationController.dispose();
+    _latitudeController.dispose();
+    _longitudeController.dispose();
     _dateController.dispose();
     super.dispose();
   }
@@ -65,10 +69,17 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         );
         return;
       }
-      final coords = '${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}';
-      setState(() => _locationController.text = coords);
+      final lat = position.latitude.toStringAsFixed(6);
+      final lng = position.longitude.toStringAsFixed(6);
+      setState(() {
+        _latitudeController.text = lat;
+        _longitudeController.text = lng;
+        if (_locationController.text.trim().isEmpty) {
+          _locationController.text = '$lat, $lng';
+        }
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Captured GPS: $coords')),
+        SnackBar(content: Text('Captured GPS: $lat, $lng')),
       );
     } finally {
       if (mounted) {
@@ -91,6 +102,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     _formKey.currentState!.reset();
     _nameController.clear();
     _locationController.clear();
+    _latitudeController.clear();
+    _longitudeController.clear();
     setState(() {
       _selectedDate = DateTime.now();
       _dateController.text = _formatDate(_selectedDate);
@@ -119,6 +132,54 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _latitudeController,
+                        keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Latitude',
+                          hintText: 'e.g., 11.016845',
+                          prefixIcon: Icon(Icons.explore_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) return null;
+                          final lat = double.tryParse(value.trim());
+                          if (lat == null || lat < -90 || lat > 90) {
+                            return 'Enter -90 to 90';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _longitudeController,
+                        keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                        textInputAction: TextInputAction.done,
+                        decoration: const InputDecoration(
+                          labelText: 'Longitude',
+                          hintText: 'e.g., 76.955832',
+                          prefixIcon: Icon(Icons.explore_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) return null;
+                          final lng = double.tryParse(value.trim());
+                          if (lng == null || lng < -180 || lng > 180) {
+                            return 'Enter -180 to 180';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 const GpsStatusBanner(),
@@ -183,6 +244,54 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _latitudeController,
+                        keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Latitude',
+                          hintText: 'e.g., 11.016845',
+                          prefixIcon: Icon(Icons.explore_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) return null;
+                          final lat = double.tryParse(value.trim());
+                          if (lat == null || lat < -90 || lat > 90) {
+                            return 'Enter -90 to 90';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _longitudeController,
+                        keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
+                        textInputAction: TextInputAction.done,
+                        decoration: const InputDecoration(
+                          labelText: 'Longitude',
+                          hintText: 'e.g., 76.955832',
+                          prefixIcon: Icon(Icons.explore_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) return null;
+                          final lng = double.tryParse(value.trim());
+                          if (lng == null || lng < -180 || lng > 180) {
+                            return 'Enter -180 to 180';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 const GpsStatusBanner(),
