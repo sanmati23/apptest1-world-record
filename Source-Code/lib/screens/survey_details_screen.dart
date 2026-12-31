@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/survey_point.dart';
+import '../utils/geo_area.dart';
 import '../widgets/survey_map_card.dart';
 
 class SurveyData {
@@ -385,6 +386,27 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                 ),
                 const SizedBox(height: 10),
                 SurveyMapCard(points: _points, boundaryPoints: _boundaryPoints),
+                if (_boundaryPoints.length >= 3) ...[
+                  const SizedBox(height: 10),
+                  Card(
+                    color: colors.primaryContainer.withValues(alpha: 0.45),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Row(
+                        children: [
+                          Icon(Icons.square_foot, color: colors.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Calculated Area: ${formatArea(calculatePolygonAreaSqMeters(_boundaryPoints))}',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
