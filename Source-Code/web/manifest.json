@@ -1,6 +1,6 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "SurveyorSight",
+    "short_name": "SurveyorSight",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
