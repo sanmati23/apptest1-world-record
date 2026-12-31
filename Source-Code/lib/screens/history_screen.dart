@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/offline_storage_service.dart';
 import 'survey_details_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -16,8 +17,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   static const _statuses = ['All', 'Completed', 'In Review', 'Draft'];
 
-  final List<SurveyData> _savedSurveys = [
-    const SurveyData(
+  static const _defaultSurveys = [
+    SurveyData(
       name: 'North Ridge Boundary',
       location: 'Sector 4 • Parcel 18A',
       date: '2026-12-31',
@@ -25,7 +26,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       area: '2.4 ha',
       notes: 'Clear sightlines along northern boundary markers.',
     ),
-    const SurveyData(
+    SurveyData(
       name: 'Riverbank Elevation',
       location: 'East Basin • Zone B',
       date: '2026-12-30',
@@ -33,21 +34,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
       area: '1.8 ha',
       notes: 'Pending flood-line verification.',
     ),
-    const SurveyData(
+    SurveyData(
       name: 'Hillcrest Roadway',
       location: 'Highway 12 • KM 4.2',
       date: '2026-12-28',
       status: 'Completed',
       area: '5.1 ha',
     ),
-    const SurveyData(
+    SurveyData(
       name: 'South Valley Contour',
       location: 'Sector 7 • Lot 9',
       date: '2026-12-26',
       status: 'Draft',
       area: '3.0 ha',
     ),
-    const SurveyData(
+    SurveyData(
       name: 'Oakwood Utility Corridor',
       location: 'West Grid • Block C',
       date: '2026-12-22',
@@ -55,6 +56,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
       area: '1.2 ha',
     ),
   ];
+
+  List<SurveyData> _savedSurveys = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOfflineSurveys();
+  }
+
+  Future<void> _loadOfflineSurveys() async {
+    final loaded = await OfflineStorageService.loadSurveys(_defaultSurveys);
+    if (mounted) {
+      setState(() => _savedSurveys = loaded);
+    }
+  }
 
   @override
   void dispose() {
@@ -162,6 +178,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 final originalIndex = _savedSurveys.indexOf(survey);
                                 if (originalIndex != -1) {
                                   setState(() => _savedSurveys[originalIndex] = updated);
+                                  await OfflineStorageService.saveSurveys(_savedSurveys);
                                 }
                               }
                             },

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/measurement_record.dart';
 import '../models/survey_point.dart';
@@ -39,6 +40,24 @@ class SurveyData {
       notes: notes ?? this.notes,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'location': location,
+        'date': date,
+        'status': status,
+        'area': area,
+        'notes': notes,
+      };
+
+  factory SurveyData.fromJson(Map<String, dynamic> json) => SurveyData(
+        name: json['name'] as String? ?? '',
+        location: json['location'] as String? ?? '',
+        date: json['date'] as String? ?? '',
+        status: json['status'] as String? ?? 'Draft',
+        area: json['area'] as String? ?? '0 ha',
+        notes: json['notes'] as String? ?? '',
+      );
 }
 
 class SurveyDetailsScreen extends StatefulWidget {
@@ -103,6 +122,26 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
     _areaController = TextEditingController(text: widget.survey.area);
     _notesController = TextEditingController(text: widget.survey.notes);
     _status = widget.survey.status;
+    _loadSavedNotes();
+  }
+
+  String get _notesStorageKey => 'survey_notes_${widget.survey.name}';
+
+  Future<void> _loadSavedNotes() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_notesStorageKey);
+    if (saved != null && mounted) {
+      setState(() => _notesController.text = saved);
+    }
+  }
+
+  Future<void> _saveNotes() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_notesStorageKey, _notesController.text.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Field notes saved.')),
+    );
   }
 
   @override
@@ -460,13 +499,17 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _notesController,
-                  enabled: _isEditing,
                   maxLines: 3,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Field Notes',
                     hintText: 'Add site observations or boundary notes...',
                     alignLabelWithHint: true,
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      tooltip: 'Save notes',
+                      icon: const Icon(Icons.check_circle_outline),
+                      onPressed: _saveNotes,
+                    ),
                   ),
                 ),
                 if (_isEditing) ...[
