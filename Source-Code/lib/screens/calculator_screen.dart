@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/gps_status_banner.dart';
+
 class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({super.key});
 
@@ -93,7 +95,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                const GpsStatusBanner(),
+                const SizedBox(height: 20),
                 TextFormField(
                   controller: _nameController,
                   textInputAction: TextInputAction.next,
@@ -145,7 +149,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                const GpsStatusBanner(),
+                const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _submitSurvey,
                   icon: const Icon(Icons.add_circle_outline),
