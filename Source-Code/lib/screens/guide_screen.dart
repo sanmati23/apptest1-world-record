@@ -6,8 +6,8 @@ class GuideScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Water guide')),
-      body: const Center(child: Text('Harvesting tips')),
+      appBar: AppBar(title: const Text('Field Guide')),
+      body: const Center(child: Text('Surveying reference')),
     );
   }
 }
