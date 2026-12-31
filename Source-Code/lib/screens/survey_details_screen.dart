@@ -386,21 +386,41 @@ class _SurveyDetailsScreenState extends State<SurveyDetailsScreen> {
                 ),
                 const SizedBox(height: 10),
                 SurveyMapCard(points: _points, boundaryPoints: _boundaryPoints),
-                if (_boundaryPoints.length >= 3) ...[
+                if (_boundaryPoints.length >= 2) ...[
                   const SizedBox(height: 10),
                   Card(
                     color: colors.primaryContainer.withValues(alpha: 0.45),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.square_foot, color: colors.primary),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Calculated Area: ${formatArea(calculatePolygonAreaSqMeters(_boundaryPoints))}',
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          if (_boundaryPoints.length >= 3) ...[
+                            Row(
+                              children: [
+                                Icon(Icons.square_foot, color: colors.primary),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Calculated Area: ${formatArea(calculatePolygonAreaSqMeters(_boundaryPoints))}',
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
                             ),
+                            const SizedBox(height: 6),
+                          ],
+                          Row(
+                            children: [
+                              Icon(Icons.straighten, color: colors.primary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Total Perimeter: ${formatDistance(calculatePerimeterMeters(_boundaryPoints))}',
+                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
